@@ -1,9 +1,10 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
-import Settings from './pages/Settings';
+import Setting from './pages/Setting';
 import Profile from './pages/Profile';
 import Login from './pages/Login';
+import ResetPassword from './pages/ResetPassword';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { AuthProvider } from './auth/AuthContext';
 import Footer from './components/Footer';
@@ -19,6 +20,7 @@ function App() {
         <Routes>
           {/* Rota de login fica pública */}
           <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Rota principal (/) só para admin */}
           <Route
@@ -35,7 +37,7 @@ function App() {
             path="/settings"
             element={
               <ProtectedRoute>
-                <Settings />
+                <Setting />
               </ProtectedRoute>
             }
           />
@@ -53,6 +55,7 @@ function App() {
           {/* Se quiser, adicione “404” ou redirecionamento padrão */}
           <Route path="*" element={<Login />} />
         </Routes>
+        
         <Footer />
       </BrowserRouter>
     </AuthProvider>

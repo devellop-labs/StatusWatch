@@ -85,7 +85,7 @@ export default function Login() {
 
           <div className="flex items-center justify-between mt-1">
             <Link
-              to="/recuperar-senha"
+              to="/reset-password"
               className="text-sm text-gray-600 hover:underline"
             >
               Recuperar senha

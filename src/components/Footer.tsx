@@ -1,11 +1,22 @@
 // src/components/Footer.tsx
+import FooterAuth from '../components/FooterAuth';
+import FooterDefault from '../components/FooterDefault';
+import { useAuth } from '../auth/useAuth';
 
 export default function Footer() {
+    const { isAdmin } = useAuth();
+
     return (
-        <footer className="border-b border-slate-700/50 bg-slate-900">
-            <div className="container mx-auto px-4 py-4 flex items-center justify-between" >
-                <span className="text-sm text-slate-400">v1.0.0</span>
-            </div>
-        </footer>
+        <>
+            <footer className="border-b border-slate-700/50 bg-slate-900">
+                {isAdmin ? <FooterAuth /> : <FooterDefault />}
+
+                <div className="border-t border-slate-700 pt-6 text-center">
+                    <p className="text-xs text-slate-500">
+                        © {new Date().getFullYear()} Devellop Labs, Inc. All rights reserved.
+                    </p>
+                </div>
+            </footer>
+        </>
     );
 }

@@ -6,6 +6,7 @@ import WebsiteCard from '../components/WebsiteCard';
 import StatusBadge from '../components/StatusBadge';
 import AddWebsiteModal from '../components/AddWebsiteModal';
 import EmptyState from '../components/EmptyState';
+import Sidebar from '../components/Sidebar';
 
 import { useMonitoring } from '../hooks/useMonitoring';
 
@@ -76,8 +77,10 @@ export default function Dashboard() {
         : 0;
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white">
-            <main className="container mx-auto px-4 py-8">
+        <div className="flex min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+            <Sidebar />
+
+            <main className="container mx-auto px-4 py-8 flex-1 p-6 overflow-auto">
                 {websites.length > 0 ? (
                     <>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
