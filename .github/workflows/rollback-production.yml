@@ -1,0 +1,35 @@
+name: rollback-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      stable_sha:
+        description: Ultimo SHA estavel conhecido
+        required: true
+        type: string
+      incident_ref:
+        description: Referencia do incidente
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback-production:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rollback to stable release
+        run: ./ops/deploy.sh production ${{ inputs.stable_sha }}
+
+      - name: Smoke production
+        run: ./ops/smoke.sh production
+
+      - name: Rollback evidence
+        run: |
+          echo "incident=${{ inputs.incident_ref }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "rolled_back_to=${{ inputs.stable_sha }}" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,26 @@
+name: promote-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_sha:
+        description: SHA aprovado em staging
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Promote approved artifact
+        run: ./ops/deploy.sh production ${{ inputs.artifact_sha }}
+
+      - name: Smoke production
+        run: ./ops/smoke.sh production
