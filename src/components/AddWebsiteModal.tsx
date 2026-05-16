@@ -5,7 +5,7 @@ import { Website } from '../types';
 type AddWebsiteModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (website: Pick<Website, 'name' | 'url'>) => void;
+  onAdd: (website: Pick<Website, 'name' | 'url'>) => Promise<void>;
 };
 
 const AddWebsiteModal: React.FC<AddWebsiteModalProps> = ({ isOpen, onClose, onAdd }) => {
@@ -14,15 +14,16 @@ const AddWebsiteModal: React.FC<AddWebsiteModalProps> = ({ isOpen, onClose, onAd
     url: '',
   });
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     let url = formData.url.trim();
-    let name = formData.name.trim();
+    const name = formData.name.trim();
     
     // Validate name
     if (!name) {
@@ -44,11 +45,14 @@ const AddWebsiteModal: React.FC<AddWebsiteModalProps> = ({ isOpen, onClose, onAd
     }
 
     try {
-      onAdd({ name, url });
+      setIsSubmitting(true);
+      await onAdd({ name, url });
       setFormData({ name: '', url: '' });
     } catch (error) {
       console.error('Failed to add website:', error);
-      setError('Failed to add website. Please try again.');
+      setError(error instanceof Error ? error.message : 'Failed to add website. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -121,10 +125,10 @@ const AddWebsiteModal: React.FC<AddWebsiteModalProps> = ({ isOpen, onClose, onAd
               Cancel
             </button>
             <button
-              type="submit"
-              className="bg-emerald-500 hover:bg-emerald-600 transition-colors px-4 py-2 rounded-lg font-medium"
+              disabled={isSubmitting}
+              className="bg-emerald-500 hover:bg-emerald-600 transition-colors px-4 py-2 rounded-lg font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Add Website
+              {isSubmitting ? 'Adicionando...' : 'Add Website'}
             </button>
           </div>
         </form>

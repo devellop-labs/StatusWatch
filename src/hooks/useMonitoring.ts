@@ -4,17 +4,25 @@ import { checkWebsite } from '../utils/monitoring';
 
 const CHECK_INTERVAL = 30000; // 30 seconds
 
-export function useMonitoring(websites: Website[], setWebsites: React.Dispatch<React.SetStateAction<Website[]>>) {
+type UseMonitoringOptions = {
+  onWebsitesUpdated?: (websites: Website[]) => Promise<void> | void;
+};
+export function useMonitoring(
+  websites: Website[],
+  setWebsites: React.Dispatch<React.SetStateAction<Website[]>>,
+  options: UseMonitoringOptions = {}
+) {
   const [isMonitoring, setIsMonitoring] = useState(true);
   const mountedRef = useRef(true);
   const lastCheckTimeRef = useRef<number>(0);
   const isCheckingRef = useRef(false);
+  const { onWebsitesUpdated } = options;
 
   const checkSingleWebsite = useCallback(async (website: Website): Promise<Website> => {
     try {
       const result = await checkWebsite(website.url);
       const timestamp = new Date().toISOString();
-      
+
       const checks = [
         {
           timestamp,
@@ -51,7 +59,7 @@ export function useMonitoring(websites: Website[], setWebsites: React.Dispatch<R
     const now = Date.now();
     const timeSinceLastCheck = now - lastCheckTimeRef.current;
     const nextCheckDelay = Math.max(0, CHECK_INTERVAL - timeSinceLastCheck);
-    
+
     setTimeout(() => {
       if (mountedRef.current && isMonitoring && !isCheckingRef.current) {
         updateWebsites();
@@ -66,7 +74,7 @@ export function useMonitoring(websites: Website[], setWebsites: React.Dispatch<R
 
     const now = Date.now();
     const timeSinceLastCheck = now - lastCheckTimeRef.current;
-    
+
     if (timeSinceLastCheck < CHECK_INTERVAL) {
       scheduleNextCheck();
       return;
@@ -91,19 +99,25 @@ export function useMonitoring(websites: Website[], setWebsites: React.Dispatch<R
           });
           return updated;
         });
+
+        if (onWebsitesUpdated) {
+          Promise.resolve(onWebsitesUpdated(results)).catch(error => {
+            console.error('Failed to persist monitoring updates:', error);
+          });
+        }
       }
     } finally {
       isCheckingRef.current = false;
       scheduleNextCheck();
     }
-  }, [websites, isMonitoring, checkSingleWebsite, setWebsites, scheduleNextCheck]);
+  }, [websites, isMonitoring, checkSingleWebsite, setWebsites, scheduleNextCheck, onWebsitesUpdated]);
 
   // Initial check for new websites only
   useEffect(() => {
     const newWebsites = websites.filter(
       website => !website.lastChecked || !website.checks?.length
     );
-    
+
     if (newWebsites.length > 0 && !isCheckingRef.current) {
       const checkNew = async () => {
         isCheckingRef.current = true;
@@ -111,7 +125,7 @@ export function useMonitoring(websites: Website[], setWebsites: React.Dispatch<R
           const results = await Promise.all(
             newWebsites.map(website => checkSingleWebsite(website))
           );
-          
+
           if (mountedRef.current) {
             setWebsites(prev => {
               const updated = [...prev];
@@ -123,20 +137,26 @@ export function useMonitoring(websites: Website[], setWebsites: React.Dispatch<R
               });
               return updated;
             });
+
+            if (onWebsitesUpdated) {
+              Promise.resolve(onWebsitesUpdated(results)).catch(error => {
+                console.error('Failed to persist new website updates:', error);
+              });
+            }
           }
         } finally {
           isCheckingRef.current = false;
         }
       };
-      
+
       checkNew();
     }
-  }, [websites.length, checkSingleWebsite, setWebsites]);
+  }, [websites.length, checkSingleWebsite, setWebsites, onWebsitesUpdated]);
 
   // Start monitoring
   useEffect(() => {
     mountedRef.current = true;
-    
+
     if (!isCheckingRef.current) {
       updateWebsites();
     }

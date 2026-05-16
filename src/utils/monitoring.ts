@@ -6,6 +6,18 @@ const CORS_PROXIES = [
   'https://api.codetabs.com/v1/proxy?quest='
 ];
 
+type CertIssuer = { name: string };
+type CertificateRecord = {
+  not_before: string;
+  not_after: string;
+  issuer: CertIssuer;
+};
+type CrtShRecord = {
+  not_before: string;
+  not_after: string;
+  issuer_name: string;
+};
+
 function parseIssuerDetails(issuerString: string) {
   const details: Website['sslInfo']['details'] = {};
   
@@ -40,12 +52,12 @@ async function getSSLInfo(url: string): Promise<Website['sslInfo'] | undefined> 
         });
         if (!response.ok) throw new Error('CertSpotter check failed');
         
-        const certs = await response.json();
+        const certs = (await response.json()) as CertificateRecord[];
         if (!certs || certs.length === 0) throw new Error('No certificates found');
         
         const validCert = certs
-          .filter((cert: any) => new Date(cert.not_after) > new Date())
-          .sort((a: any, b: any) => new Date(b.not_after).getTime() - new Date(a.not_after).getTime())[0];
+          .filter((cert) => new Date(cert.not_after) > new Date())
+          .sort((a, b) => new Date(b.not_after).getTime() - new Date(a.not_after).getTime())[0];
           
         if (!validCert) throw new Error('No valid certificate found');
         
@@ -60,12 +72,12 @@ async function getSSLInfo(url: string): Promise<Website['sslInfo'] | undefined> 
         const response = await fetch(`https://crt.sh/?q=${hostname}&output=json`);
         if (!response.ok) throw new Error('crt.sh check failed');
         
-        const certs = await response.json();
+        const certs = (await response.json()) as CrtShRecord[];
         if (!certs || certs.length === 0) throw new Error('No certificates found');
         
         const validCert = certs
-          .filter((cert: any) => new Date(cert.not_after) > new Date())
-          .sort((a: any, b: any) => new Date(b.not_after).getTime() - new Date(a.not_after).getTime())[0];
+          .filter((cert) => new Date(cert.not_after) > new Date())
+          .sort((a, b) => new Date(b.not_after).getTime() - new Date(a.not_after).getTime())[0];
           
         if (!validCert) throw new Error('No valid certificate found');
         
@@ -133,7 +145,7 @@ export async function checkWebsite(url: string): Promise<{
         mode: 'no-cors'
       });
       endTime = performance.now();
-    } catch (error) {
+    } catch {
       // If direct request fails, try CORS proxies
       for (const proxy of CORS_PROXIES) {
         try {
