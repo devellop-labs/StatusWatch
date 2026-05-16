@@ -8,63 +8,68 @@ import AddWebsiteModal from '../components/AddWebsiteModal';
 import EmptyState from '../components/EmptyState';
 
 import { useMonitoring } from '../hooks/useMonitoring';
+import { createWebsite, deleteWebsite, fetchWebsites, persistWebsites } from '../services/websiteService';
 
 export default function Dashboard() {
-    const [websites, setWebsites] = useState<Website[]>(() => {
-        try {
-            const saved = localStorage.getItem('websites');
-            return saved ? JSON.parse(saved) : [];
-        } catch (error) {
-            console.error('Failed to load websites from localStorage:', error);
-            return [];
-        }
-    });
+    const [websites, setWebsites] = useState<Website[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
-    const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-    }));
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const { isMonitoring } = useMonitoring(websites, setWebsites);
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setCurrentTime(new Date().toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            }));
-        }, 1000);
-        return () => clearInterval(timer);
+    const handlePersistWebsites = useCallback(async (updated: Website[]) => {
+        try {
+            await persistWebsites(updated);
+        } catch (error) {
+            console.error('Failed to persist monitoring results:', error);
+            setErrorMessage('Não foi possível sincronizar os dados de monitoramento.');
+        }
     }, []);
 
-    useEffect(() => {
-        try {
-            localStorage.setItem('websites', JSON.stringify(websites));
-        } catch (error) {
-            console.error('Failed to save websites to localStorage:', error);
-        }
-    }, [websites]);
+    useMonitoring(websites, setWebsites, {
+        onWebsitesUpdated: handlePersistWebsites
+    });
 
-    const handleAddWebsite = useCallback((website: Pick<Website, 'name' | 'url'>) => {
-        const newWebsite: Website = {
-            ...website,
-            id: Date.now(),
-            lastChecked: new Date().toISOString(),
-            status: 'operational',
-            responseTime: 0,
-            uptime: 100,
-            checks: []
+    useEffect(() => {
+        const loadWebsites = async () => {
+            try {
+                const { websites: data, fromCache } = await fetchWebsites();
+                setWebsites(data);
+                setInfoMessage(fromCache ? 'Modo offline: exibindo dados armazenados no dispositivo.' : null);
+            } catch (error) {
+                console.error('Failed to fetch websites from Supabase:', error);
+                setErrorMessage('Não foi possível carregar os websites monitorados.');
+            } finally {
+                setIsLoading(false);
+            }
         };
 
-        setWebsites(prevWebsites => [...prevWebsites, newWebsite]);
-        setIsModalOpen(false);
+        loadWebsites();
     }, []);
 
-    const handleDeleteWebsite = useCallback((id: number) => {
-        setWebsites(prevWebsites => prevWebsites.filter(w => w.id !== id));
+    const handleAddWebsite = useCallback(async (website: Pick<Website, 'name' | 'url'>) => {
+        try {
+            setErrorMessage(null);
+            const newWebsite = await createWebsite(website);
+            setWebsites(prevWebsites => [...prevWebsites, newWebsite]);
+            setIsModalOpen(false);
+        } catch (error) {
+            console.error('Failed to add website via Supabase:', error);
+            setErrorMessage('Não foi possível adicionar o website. Tente novamente.');
+            throw new Error('Não foi possível adicionar o website. Tente novamente.');
+        }
+    }, []);
+
+    const handleDeleteWebsite = useCallback(async (id: number) => {
+        try {
+            setErrorMessage(null);
+            await deleteWebsite(id);
+            setWebsites(prevWebsites => prevWebsites.filter(w => w.id !== id));
+        } catch (error) {
+            console.error('Failed to delete website via Supabase:', error);
+            setErrorMessage('Não foi possível remover o website. Tente novamente.');
+        }
     }, []);
 
     const overallStatus = websites.length > 0
@@ -78,7 +83,22 @@ export default function Dashboard() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white">
             <main className="container mx-auto px-4 py-8">
-                {websites.length > 0 ? (
+                {errorMessage && (
+                    <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+                        {errorMessage}
+                    </div>
+                )}
+                {infoMessage && !errorMessage && (
+                    <div className="mb-6 rounded-lg border border-blue-500/20 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">
+                        {infoMessage}
+                    </div>
+                )}
+
+                {isLoading ? (
+                    <div className="flex min-h-[50vh] items-center justify-center text-slate-300">
+                        Carregando websites...
+                    </div>
+                ) : websites.length > 0 ? (
                     <>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                             <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50">

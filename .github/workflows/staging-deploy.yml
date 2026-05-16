@@ -1,0 +1,22 @@
+name: staging-deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy to staging
+        run: ./ops/deploy.sh staging ${{ github.sha }}
+
+      - name: Smoke staging
+        run: ./ops/smoke.sh staging

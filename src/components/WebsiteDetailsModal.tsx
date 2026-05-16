@@ -10,8 +10,6 @@ type WebsiteDetailsModalProps = {
 };
 
 const WebsiteDetailsModal: React.FC<WebsiteDetailsModalProps> = ({ website, isOpen, onClose }) => {
-  if (!isOpen) return null;
-
   const chartData = useMemo(() => {
     return (website.checks || []).map(check => ({
       time: new Date(check.timestamp).toLocaleTimeString(),
@@ -41,6 +39,8 @@ const WebsiteDetailsModal: React.FC<WebsiteDetailsModalProps> = ({ website, isOp
     if (status.isExpiringSoon) return 'text-yellow-400';
     return 'text-emerald-400';
   };
+
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
